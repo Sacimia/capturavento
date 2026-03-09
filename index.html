@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Medidor de Vento</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .wind-display {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .wind-speed {
+            font-size: 64px;
+            font-weight: bold;
+            color: #4a5568;
+            line-height: 1.2;
+        }
+
+        .wind-unit {
+            font-size: 24px;
+            color: #718096;
+            margin-left: 5px;
+        }
+
+        .wind-direction {
+            font-size: 24px;
+            color: #4a5568;
+            margin-top: 10px;
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+        }
+
+        .gauge {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                #48bb78 0deg,
+                #f6ad55 180deg,
+                #f56565 360deg
+            );
+            mask: radial-gradient(circle at center, transparent 60%, black 61%);
+            -webkit-mask: radial-gradient(circle at center, transparent 60%, black 61%);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #2d3748;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: #cbd5e0;
+            color: #4a5568;
+        }
+
+        button.secondary:hover {
+            background: #a0aec0;
+        }
+
+        .device-info {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #4a5568;
+            text-align: center;
+        }
+
+        .warning {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .simulation-mode {
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .wind-speed {
+                font-size: 48px;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌪️ Medidor de Vento</h1>
+        
+        <div class="wind-display">
+            <div class="wind-speed" id="windSpeed">0.0</div>
+            <div class="wind-unit" id="windUnit">km/h</div>
+            <div class="wind-direction" id="windDirection">⏺️ Calmo</div>
+        </div>
+
+        <div class="gauge-container">
+            <div class="gauge" id="gauge"></div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Média (10s)</div>
+                <div class="stat-value" id="avgSpeed">0.0 km/h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Máxima</div>
+                <div class="stat-value" id="maxSpeed">0.0 km/h</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn" onclick="startMeasurement()">▶️ Iniciar</button>
+            <button id="stopBtn" class="secondary" onclick="stopMeasurement()" disabled>⏹️ Parar</button>
+            <button id="resetBtn" class="secondary" onclick="resetData()">🔄 Reset</button>
+        </div>
+
+        <div class="device-info" id="deviceInfo">
+            📱 Dispositivo: Aguardando permissão...
+        </div>
+
+        <div class="warning" id="warning">
+            ⚠️ Sensores não disponíveis neste dispositivo
+        </div>
+    </div>
+
+    <script>
+        // Variáveis globais
+        let isMeasuring = false;
+        let windSpeed = 0;
+        let maxWindSpeed = 0;
+        let speedHistory = [];
+        const historyLength = 100; // 10 segundos a 10Hz
+        let simulationMode = false;
+        let animationFrame;
+        
+        // Elementos DOM
+        const windSpeedEl = document.getElementById('windSpeed');
+        const windDirectionEl = document.getElementById('windDirection');
+        const avgSpeedEl = document.getElementById('avgSpeed');
+        const maxSpeedEl = document.getElementById('maxSpeed');
+        const deviceInfoEl = document.getElementById('deviceInfo');
+        const warningEl = document.getElementById('warning');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const gaugeEl = document.getElementById('gauge');
+
+        // Verifica suporte a sensores
+        function checkSensorSupport() {
+            if (window.DeviceMotionEvent) {
+                deviceInfoEl.innerHTML = '📱 Aguardando permissão dos sensores...';
+                return true;
+            } else {
+                deviceInfoEl.innerHTML = '💻 Modo simulação ativado (sensores não disponíveis)';
+                warningEl.style.display = 'block';
+                simulationMode = true;
+                return false;
+            }
+        }
+
+        // Inicia medição
+        function startMeasurement() {
+            if (simulationMode) {
+                startSimulation();
+            } else {
+                if (window.DeviceMotionEvent) {
+                    window.addEventListener('devicemotion', handleMotion);
+                    isMeasuring = true;
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+                    deviceInfoEl.innerHTML = '📱 Medindo vento... Agite o dispositivo!';
+                }
+            }
+        }
+
+        // Para medição
+        function stopMeasurement() {
+            if (simulationMode) {
+                stopSimulation();
+            } else {
+                window.removeEventListener('devicemotion', handleMotion);
+                isMeasuring = false;
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                deviceInfoEl.innerHTML = '📱 Medição parada';
+            }
+        }
+
+        // Reseta dados
+        function resetData() {
+            windSpeed = 0;
+            maxWindSpeed = 0;
+            speedHistory = [];
+            updateDisplay();
+            deviceInfoEl.innerHTML = simulationMode ? 
+                '💻 Dados resetados - Modo simulação' : 
+                '📱 Dados resetados';
+        }
+
+        // Processa dados do acelerômetro
+        function handleMotion(event) {
+            if (!isMeasuring) return;
+
+            const acceleration = event.acceleration || event.accelerationIncludingGravity;
+            
+            if (acceleration) {
+                // Calcula magnitude da aceleração (como proxy para vento)
+                const x = acceleration.x || 0;
+                const y = acceleration.y || 0;
+                const z = acceleration.z || 0;
+                
+                // Converte aceleração para velocidade do vento (mapeamento simplificado)
+                const magnitude = Math.sqrt(x*x + y*y + z*z);
+                
+                // Mapeia aceleração para velocidade do vento (escala ajustável)
+                // Aceleração de 1g ≈ 9.8 m/s² ≈ 35 km/h
+                const newSpeed = Math.min(200, magnitude * 35);
+                
+                windSpeed = newSpeed;
+                
+                // Atualiza máxima
+                if (windSpeed > maxWindSpeed) {
+                    maxWindSpeed = windSpeed;
+                }
+                
+                // Mantém histórico
+                speedHistory.push(windSpeed);
+                if (speedHistory.length > historyLength) {
+                    speedHistory.shift();
+                }
+                
+                updateDisplay();
+            }
+        }
+
+        // Simulação para computador
+        function startSimulation() {
+            isMeasuring = true;
+            simulationMode = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            deviceInfoEl.innerHTML = '💻 Modo simulação ativo - Vento aleatório';
+            
+            function simulate() {
+                if (!isMeasuring) return;
+                
+                // Gera vento aleatório com variação suave
+                const variation = (Math.random() - 0.5) * 10;
+                windSpeed = Math.max(0, Math.min(200, windSpeed + variation));
+                
+                if (windSpeed > maxWindSpeed) {
+                    maxWindSpeed = windSpeed;
+                }
+                
+                speedHistory.push(windSpeed);
+                if (speedHistory.length > historyLength) {
+                    speedHistory.shift();
+                }
+                
+                updateDisplay();
+                
+                animationFrame = requestAnimationFrame(simulate);
+            }
+            
+            simulate();
+        }
+
+        function stopSimulation() {
+            isMeasuring = false;
+            simulationMode = true;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            cancelAnimationFrame(animationFrame);
+            deviceInfoEl.innerHTML = '💻 Simulação parada';
+        }
+
+        // Calcula média
+        function calculateAverage() {
+            if (speedHistory.length === 0) return 0;
+            const sum = speedHistory.reduce((a, b) => a + b, 0);
+            return sum / speedHistory.length;
+        }
+
+        // Determina direção do vento baseado na velocidade
+        function getWindDirection(speed) {
+            if (speed < 5) return '⏺️ Calmo';
+            if (speed < 20) return '🍃 Brisa leve';
+            if (speed < 40) return '🌬️ Vento moderado';
+            if (speed < 60) return '💨 Vento forte';
+            if (speed < 80) return '🌪️ Vento muito forte';
+            return '🌀 Tempestade';
+        }
+
+        // Atualiza a interface
+        function updateDisplay() {
+            const avgSpeed = calculateAverage();
+            
+            windSpeedEl.textContent = windSpeed.toFixed(1);
+            windDirectionEl.textContent = getWindDirection(windSpeed);
+            avgSpeedEl.textContent = avgSpeed.toFixed(1) + ' km/h';
+            maxSpeedEl.textContent = maxWindSpeed.toFixed(1) + ' km/h';
+            
+            // Atualiza gauge (rotação baseada na velocidade)
+            const rotation = (windSpeed / 200) * 360;
+            gaugeEl.style.transform = `rotate(${rotation}deg)`;
+            
+            // Muda cor baseada na intensidade
+            if (windSpeed < 20) {
+                gaugeEl.style.background = 'conic-gradient(from 0deg, #48bb78 0deg, #48bb78 360deg)';
+            } else if (windSpeed < 40) {
+                gaugeEl.style.background = 'conic-gradient(from 0deg, #f6ad55 0deg, #f6ad55 360deg)';
+            } else {
+                gaugeEl.style.background = 'conic-gradient(from 0deg, #f56565 0deg, #f56565 360deg)';
+            }
+        }
+
+        // Inicialização
+        window.onload = function() {
+            if (!checkSensorSupport()) {
+                // Se não tem suporte a sensores, entra em modo simulação
+                simulationMode = true;
+                deviceInfoEl.innerHTML = '💻 Modo simulação ativo (clique em Iniciar)';
+            }
+        };
+
+        // Para iOS que requer permissão
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+            deviceInfoEl.innerHTML = '📱 Clique em Iniciar e permita o acesso aos sensores';
+            
+            // Sobrescreve startMeasurement para iOS
+            const originalStart = startMeasurement;
+            startMeasurement = function() {
+                DeviceMotionEvent.requestPermission()
+                    .then(response => {
+                        if (response === 'granted') {
+                            originalStart();
+                        } else {
+                            alert('Permissão negada para acessar os sensores');
+                        }
+                    })
+                    .catch(console.error);
+            };
+        }
+    </script>
+</body>
+</html>
